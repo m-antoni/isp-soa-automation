@@ -42,7 +42,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     needs: ci
-    if: needs.ci.result == 'success'
+    # Only notify (and therefore only allow approval/merge) when CI passed AND
+    # the PR comes from dev. Manual dispatch resolves the dev -> master PR below.
+    if: needs.ci.result == 'success' && (github.head_ref == 'dev' || github.event_name == 'workflow_dispatch')
     outputs:
       notified_at: ${{ steps.send.outputs.ts }}
       pr: ${{ steps.send.outputs.pr }}
@@ -139,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     needs: [wait-for-approval, notify]
-    if: needs.wait-for-approval.outputs.approved == 'yes'
+    if: needs.wait-for-approval.outputs.approved == 'yes' && (github.head_ref == 'dev' || github.event_name == 'workflow_dispatch')
     steps:
       - uses: actions/checkout@v6
         with:
