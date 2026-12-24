@@ -141,12 +141,12 @@ jobs:
     needs: [wait-for-approval, notify]
     if: needs.wait-for-approval.outputs.approved == 'yes'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: master
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
       - name: Run checks
         run: |
           cd src
