@@ -4,7 +4,7 @@ Serverless pipeline that automatically retrieves your Converge ICT Statement of 
 
 Built with the AWS Serverless Application Model (SAM):
 
-- **Lambda** (`isp-soa-automation`) — Node.js 22 runtime, source in `src/`
+- **Lambda** (`isp-soa-automation`) — Node.js 24 runtime, source in `src/`
 - **S3 bucket** — private, SSE-S3 encrypted, versioned, 30-day expiration for staging SOA PDFs
 - Deployable via SAM CLI or GitHub Actions
 
@@ -19,7 +19,7 @@ before merging.
 | **AWS Lambda**         | Serverless function (`isp-soa-automation`) that scrapes the Converge portal, unlocks the PDF, and stages it in S3                   |
 | **Amazon EventBridge** | Scheduled event source (`template.yaml`) that invokes the Lambda on the **25th of every month** at 00:00 UTC (`cron(0 0 25 * ? *)`) |
 | **Amazon S3**          | Private, SSE-S3-encrypted, versioned bucket for staging SOA PDFs (30-day expiration)                                                |
-| **Node.js 22 (ESM)**   | Lambda runtime; `src/` contains the handler, Gmail/OTP client, and pure helpers                                                     |
+| **Node.js 24 (ESM)**   | Lambda runtime; `src/` contains the handler, Gmail/OTP client, and pure helpers                                                     |
 | **AWS SAM**            | Build, package, and deploy the stack via `sam build` / `sam deploy`                                                                 |
 | **AWS CloudFormation** | Infrastructure-as-code (`template.yaml`) for the Lambda, buckets, permissions, and EventBridge rule                                 |
 | **GitHub Actions**     | CI/CD pipeline: quality gates, `deploy-dev`, and the Telegram-approved merge flow to `master`                                       |
@@ -40,7 +40,7 @@ before merging.
 │   ├── github_actions.md                 # All workflows explained
 │   ├── telegram-approval.md              # Telegram bot + approve-to-merge setup
 │   └── google-oauth-setup.md             # Gmail OAuth2 client + refresh token
-├── src/                                  # Lambda function source (ESM, Node 22)
+├── src/                                  # Lambda function source (ESM, Node 24)
 │   ├── index.mjs                         # Handler entry point (index.handler)
 │   ├── gmail.mjs                         # Gmail OAuth2 + OTP retrieval
 │   ├── helpers.mjs                       # Pure helpers (no env/network dependencies)
@@ -102,7 +102,7 @@ CloudFormation parameters you pass on deploy (mapped to the function env in `tem
 | Parameter           | Default                                          | Notes                               |
 | ------------------- | ------------------------------------------------ | ----------------------------------- |
 | `Environment`       | `dev`                                            | `dev` / `prod` (used for tags)      |
-| `Runtime`           | `nodejs22.x`                                     |                                     |
+| `Runtime`           | `nodejs24.x`                                     |                                     |
 | `Handler`           | `index.handler`                                  |                                     |
 | `CodeUri`           | `./src`                                          |                                     |
 | `UserEmail`         | —                                                | NoEcho (secret), required           |
@@ -148,7 +148,7 @@ The Lambda can also be invoked manually anytime from the AWS Console **Test** ta
 
 - AWS CLI (`aws configure`)
 - AWS SAM CLI
-- Node.js 22 (for local testing)
+- Node.js 24 (for local testing)
 
 ## Google OAuth 2.0 & Refresh Token Setup
 
@@ -188,7 +188,22 @@ Two buckets are involved:
 
 ## Deployment
 
-### Manual deploy
+### Automated (GitHub Actions) — normal path
+
+Manual `sam deploy` is **not needed for normal dev deployments**. GitHub Actions handles build and deploy automatically.
+
+**High-level flow:**
+- **Push to `dev`** → `.github/workflows/deploy-dev.yml` runs:
+  1. **CI gates** (reusable `ci.yml`): config/manifest validation, actionlint, gitleaks, codespell, `sam validate --lint`, `npm ci` + `npm test`, `npm audit --audit-level=high`.
+  2. **Deploy** (if CI passes): `sam build` + `sam deploy` to the dev stack using AWS OIDC (`vars.AWS_ROLE_ARN`) and GitHub `vars`/`secrets` for parameters.
+  3. **Notify**: sends a Telegram message with the result.
+- **PR `dev -> master`** → `.github/workflows/approve-merge-to-master.yml` runs CI, then sends a Telegram approval request; on approval it re-checks and merges (merge commit, `dev` is kept). Master only changes through this flow.
+
+See **[docs/github_actions.md](docs/github_actions.md)** for triggers, order, and secrets/vars details.
+
+### Manual deploy (optional / local only)
+
+Use this only for local debugging or a one-off manual deploy from your machine (it uses your local AWS credentials and `samconfig.toml`).
 
 ```bash
 # 1. Build the Lambda package (installs dependencies in src/)

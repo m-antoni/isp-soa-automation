@@ -30,7 +30,7 @@ Declared with `on: workflow_call` and no other trigger. It runs a single `check`
 | codespell | Spell-checks all source/docs files, skipping `node_modules`, lockfiles and `.git` |
 | `aws-actions/setup-sam` | Installs the SAM CLI |
 | `sam validate --lint` | Validates `template.yaml` against the SAM/CloudFormation schema |
-| `actions/setup-node` (22) | Installs Node.js 22 (same runtime as the Lambda) |
+| `actions/setup-node` (24) | Installs Node.js 24 (same runtime as the Lambda) |
 | `npm ci` + `npm test` | Installs dependencies from the lockfile and runs the Vitest unit suite (`src/helpers.test.mjs`) |
 | `npm audit --audit-level=high` | Fails the run if any dependency has a high/critical CVE |
 
@@ -102,7 +102,7 @@ gates    DMs you on        polls your Telegram reply     merge       Telegram
 - anything else → the bot replies "Only YES or NO is acceptable…" and keeps polling
 
 **Job 4 — `merge`** (runs only if `approved == 'yes'`):
-1. Checks out `master`, sets up Node 22.
+1. Checks out `master`, sets up Node 24.
 2. **Run checks** — `npm ci` + `npm test` (Vitest suite).
 3. **Audit dependencies** — `npm audit --audit-level=high`.
 4. **Merge PR** — `gh pr merge <number> --merge` using `GH_BOT_TOKEN` (merge commit; **keeps the `dev` branch**).

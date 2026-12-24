@@ -120,11 +120,11 @@ jobs:
               | if length > 0 then sort_by(.message.date)[-1].message.text else empty end')
             offset=$(echo "$updates" | jq -r '.result[-1].update_id + 1 // 0')
             if [ -n "$newest" ]; then
-              if echo "$newest" | grep -qiE '^(y|yes|approve)\b'; then
+              if grep -qiE '^(y|yes|approve)\b' <<< "$newest"; then
                 echo "approved=yes" >> "$GITHUB_OUTPUT"
                 echo "Approved."
                 exit 0
-              elif echo "$newest" | grep -qiE '^(n|no|reject)\b'; then
+              elif grep -qiE '^(n|no|reject)\b' <<< "$newest"; then
                 echo "Rejected by user."
                 exit 1
               else
@@ -141,12 +141,12 @@ jobs:
     needs: [wait-for-approval, notify]
     if: needs.wait-for-approval.outputs.approved == 'yes'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: master
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
       - name: Run checks
         run: |
           cd src

@@ -18,10 +18,10 @@ Parameters:
       - dev
       - prod
 
-  # AWS Lambda runtime. Node 22 is the current LTS.
+  # AWS Lambda runtime. Node 24 is the current LTS.
   Runtime:
     Type: String
-    Default: nodejs22.x
+    Default: nodejs24.x
 
   # Entry point SAM invokes: <file>.<exported function>.
   # This expects src/index.js exporting a function named "handler".
@@ -126,7 +126,7 @@ Resources:
       # Code location (resolved to the CodeUri parameter above).
       CodeUri: !Ref CodeUri
 
-      # Defined above (nodejs22.x by default).
+      # Defined above (nodejs24.x by default).
       Runtime: !Ref Runtime
 
       # Defined above (index.handler by default).
