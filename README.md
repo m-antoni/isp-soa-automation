@@ -184,7 +184,22 @@ Two buckets are involved:
 
 ## Deployment
 
-### Manual deploy
+### Automated (GitHub Actions) — normal path
+
+Manual `sam deploy` is **not needed for normal dev deployments**. GitHub Actions handles build and deploy automatically.
+
+**High-level flow:**
+- **Push to `dev`** → `.github/workflows/deploy-dev.yml` runs:
+  1. **CI gates** (reusable `ci.yml`): config/manifest validation, actionlint, gitleaks, codespell, `sam validate --lint`, `npm ci` + `npm test`, `npm audit --audit-level=high`.
+  2. **Deploy** (if CI passes): `sam build` + `sam deploy` to the dev stack using AWS OIDC (`vars.AWS_ROLE_ARN`) and GitHub `vars`/`secrets` for parameters.
+  3. **Notify**: sends a Telegram message with the result.
+- **PR `dev -> master`** → `.github/workflows/approve-merge-to-master.yml` runs CI, then sends a Telegram approval request; on approval it re-checks and merges (merge commit, `dev` is kept). Master only changes through this flow.
+
+See **[docs/github_actions.md](docs/github_actions.md)** for triggers, order, and secrets/vars details.
+
+### Manual deploy (optional / local only)
+
+Use this only for local debugging or a one-off manual deploy from your machine (it uses your local AWS credentials and `samconfig.toml`).
 
 ```bash
 # 1. Build the Lambda package (installs dependencies in src/)
