@@ -26,6 +26,11 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR number to approve/merge (optional; defaults to open dev->master PR)"
+        required: false
+        type: string
 
 concurrency:
   group: approve-master-${{ github.event.pull_request.number || github.run_id }}
@@ -57,8 +62,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
         run: |
-          PR="$PR_NUMBER"
+          PR="${PR_NUMBER:-${INPUT_PR_NUMBER:-}}"
           if [ -z "$PR" ]; then
             PR="$(gh pr list -R "$REPO" --base master --head dev --state open --json number --jq '.[0].number // empty')"
           fi
